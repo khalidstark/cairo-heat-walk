@@ -10,6 +10,7 @@ const LAYERS = {
   lst_p90: { label: 'Summer hot (p90)', min: 34, max: 56 },
   lst_hot: { label: 'Hottest day', min: 34, max: 58 },
   lst_winter: { label: 'Winter', min: 10, max: 28, cmap: 'viridis' },
+  air_15h: { label: 'Air 15:00', min: 32, max: 52, air: true },
   none: { label: 'Off' },
 };
 const STYLE = (t) => `https://basemaps.cartocdn.com/gl/${t === 'dark' ? 'dark-matter' : 'positron'}-gl-style/style.json`;
@@ -19,7 +20,17 @@ map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom
 const overlay = new deck.MapboxOverlay({ interleaved: false, layers: [] });
 map.addControl(overlay);
 
-let META = null, G = null;
+let META = null, G = null, AIR = null;
+const ll = (p) => `${p[1].toFixed(4)}, ${p[0].toFixed(4)}`;
+function setOD() { $('#oa').innerHTML = `<b>A</b>${state.A ? ll(state.A) : 'tap map'}`; $('#ob').innerHTML = `<b>B</b>${state.B ? ll(state.B) : 'tap map'}`; }
+function fitRoute() {
+  if (!state.A || !state.B) return; const b = new maplibregl.LngLatBounds();
+  if (state.route) for (const r of [state.route.fast, state.route.cool]) for (const i of r.nodes) b.extend([G.lon[i], G.lat[i]]);
+  b.extend(state.A); b.extend(state.B);
+  const mob = innerWidth <= 760;
+  map.fitBounds(b, { padding: mob ? { top: 80, left: 30, right: 30, bottom: Math.round(innerHeight * 0.46) + 30 } : { top: 70, left: 440, right: 280, bottom: 70 }, maxZoom: 16, duration: 0 });
+}
+function airAt(p) { if (!AIR) return null; let best = null, bd = 1e9; for (const g of AIR.points) { const d = Math.hypot((g.lon - p[0]) * 0.866, g.lat - p[1]); if (d < bd) { bd = d; best = g; } } return best; }
 const fmt = (v, d = 0) => (v == null || !isFinite(v)) ? '–' : v.toFixed(d);
 
 function heatLayer() {
@@ -30,11 +41,13 @@ function heatLayer() {
   if (map.getLayer(id)) map.removeLayer(id);
   if (map.getSource(id)) map.removeSource(id);
   if (state.layer === 'none') return;
-  const [w, s, e, n] = META.bounds;
+  const [w, s, e, n] = l.air ? META.air_bounds : META.bounds;
   map.addSource(id, { type: 'image', url: `data/${state.layer}.png`, coordinates: [[w, n], [e, n], [e, s], [w, s]] });
   const firstSymbol = (map.getStyle().layers.find((x) => x.type === 'symbol') || {}).id;
   map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': $('#op').value / 100, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } }, firstSymbol);
   $('#lmin').textContent = l.min; $('#lmax').textContent = l.max;
+  $('#lunit').textContent = l.air ? '2 m air temp, °C' : 'surface temp, °C';
+  $('#lnote-lst').style.display = l.air ? 'none' : ''; $('#lnote-air').style.display = l.air ? '' : 'none';
   $('.grad').style.background = l.cmap === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : 'linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4)';
   } catch (e) { map.once('idle', heatLayer); }
 }
@@ -121,12 +134,18 @@ function render() {
   const { fast, cool } = state.route, dm = cool.min - fast.min, red = fast.expo > 0 ? 100 * (1 - cool.expo / fast.expo) : 0;
   const card = (n, r, c) => `<div class="card" style="--c:${c}"><h3>${n}</h3><div class="big">${fmt(r.min, 0)}<small> min · ${fmt(r.km, 2)} km</small></div>
     <div class="kv"><span>Heat exposure</span><b>${fmt(r.expo, 0)} °C·min</b></div><div class="kv"><span>Min over 45 °C</span><b>${fmt(r.min45, 1)}</b></div>
-    <div class="kv"><span>Mean surface T</span><b>${fmt(r.lst, 1)} °C</b></div><div class="kv"><span>Est. shade 15:00</span><b>${fmt(100 * r.shade, 0)}%</b></div></div>`;
+    <div class="kv"><span>Mean surface T</span><b>${fmt(r.lst, 1)} °C</b></div><div class="kv"><span>Modelled shade 15:00</span><b>${fmt(100 * r.shade, 0)}%</b></div></div>`;
   const same = cool === fast || red < 2;
   const verdict = same ? `<div class="verdict">No meaningfully cooler path within +${$('#detour').value}% here: the fastest route is already near the cool optimum. That is a result too: heat is not the binding constraint on this walk.</div>`
     : `<div class="verdict">The cool route cuts <b>surface-heat exposure by ${fmt(red, 0)}%</b> (range ${fmt(100 * (1 - cool.expoLo / Math.max(fast.expoLo, 1e-6)), 0)} to ${fmt(100 * (1 - cool.expoHi / Math.max(fast.expoHi, 1e-6)), 0)}% if satellite LST is off by ±2 °C) for <b>${dm >= 0.05 ? '+' + fmt(dm, 1) : fmt(dm, 1)} min</b> (${fmt(100 * dm / fast.min, 0)}% longer).</div>`;
   $('#res').innerHTML = `<div class="cards">${card('Fastest', fast, 'var(--fast)')}${card('Cool', cool, 'var(--cool)')}</div>${verdict}${paretoSvg()}
-  <div class="note">Exposure = minutes walked × surface temperature above 35 °C. Surface temperature is a satellite reading of the ground at about 10:30–11:30, not the air temperature you feel; absolute exposure is an index, the comparison between routes is the useful part.</div>`;
+  ${airNote()}
+  <div class="note">Exposure = minutes walked × surface temperature above 35 °C (the 35 °C reference and the 1.3 m/s walking speed are assumed). Surface temperature is a satellite reading of the ground at about 10:30–11:30, not the air temperature you feel; absolute exposure is an index, the comparison between routes is the useful part. Shade is modelled, not measured.</div>`;
+}
+function airNote() {
+  const a = state.A && airAt(state.A); if (!a) return '';
+  const s = AIR.station;
+  return `<div class="airbox"><b>Air temperature, for comparison</b><div class="kv"><span>ERA5-Land grid cell here, summer mean at 15:00</span><b>${fmt(a.t15, 1)} °C</b></div><div class="kv"><span>Same cell at satellite overpass (about 11:00)</span><b>${fmt(a.tov, 1)} °C</b></div><div class="kv"><span>Measured, Cairo airport station, summer mean at 15:00</span><b>${fmt(s.t15, 1)} °C</b></div><div class="small">Reanalysis value for a cell of about 9 km (not street level) and one weather station 2021–2025. On clear Landsat days the ground in the urban core read ${fmt(s.lst_minus_air, 1)} °C above the station's air temperature.</div></div>`;
 }
 function paretoSvg() {
   const P = state.pareto, W = 320, H = 130, pad = 28;
@@ -141,11 +160,11 @@ function paretoSvg() {
 // ---------- map interaction + layers ----------
 map.on('click', (e) => {
   if (!G) return; const p = [e.lngLat.lng, e.lngLat.lat];
-  if (!state.A || (state.A && state.B)) { state.A = p; state.B = null; state.route = null; state.pareto = []; $('#res').innerHTML = ''; $('#oa').innerHTML = `<b>A</b>${p[1].toFixed(4)}, ${p[0].toFixed(4)}`; $('#ob').innerHTML = '<b>B</b>tap map'; $('#hint').textContent = 'Now tap the destination (B).'; }
-  else { state.B = p; $('#ob').innerHTML = `<b>B</b>${p[1].toFixed(4)}, ${p[0].toFixed(4)}`; $('#hint').textContent = 'Drag the detour slider; tap again to start a new route.'; setTimeout(() => { compute(); redraw(); }, 20); }
+  if (!state.A || (state.A && state.B)) { state.A = p; state.B = null; state.route = null; state.pareto = []; $('#res').innerHTML = ''; setOD(); $('#hint').textContent = 'Now tap the destination (B).'; }
+  else { state.B = p; setOD(); $('#hint').textContent = 'Drag the detour slider; tap again to start a new route.'; setTimeout(() => { compute(); redraw(); }, 20); }
   redraw();
 });
-$('#clear').onclick = () => { state.A = state.B = state.route = null; state.pareto = []; $('#res').innerHTML = ''; $('#oa').innerHTML = '<b>A</b>tap map'; $('#ob').innerHTML = '<b>B</b>tap map'; $('#hint').textContent = 'Tap the map to set a start (A) and a destination (B).'; redraw(); };
+$('#clear').onclick = () => { state.A = state.B = state.route = null; state.pareto = []; $('#res').innerHTML = ''; setOD(); $('#hint').textContent = 'Tap the map to set a start (A) and a destination (B).'; redraw(); };
 
 function redraw() {
   const L = [];
@@ -170,6 +189,7 @@ function hoverD(i) { const p = i.object && i.object.properties; tip(i, p && `<b>
 // ---------- lists ----------
 async function boot() {
   META = await (await fetch('data/meta.json')).json(); heatLayer();
+  try { AIR = await (await fetch('data/air.json')).json(); const s = AIR.station; document.querySelectorAll('.air-st15').forEach((e) => e.textContent = fmt(s.t15, 1)); document.querySelectorAll('.air-stov').forEach((e) => e.textContent = fmt(s.tov, 1)); document.querySelectorAll('.air-gap').forEach((e) => e.textContent = fmt(s.lst_minus_air, 1)); document.querySelectorAll('.air-n').forEach((e) => e.textContent = s.n_scenes); } catch (e) {}
   state.hotspots = await (await fetch('data/hotspots.json')).json();
   state.districts = await (await fetch('data/districts.json')).json();
   const top = state.hotspots.slice(0, 30);
@@ -179,6 +199,6 @@ async function boot() {
   $('#distlist').innerHTML = fs.map((p, i) => `<div class="row" data-n="${p.name}"><div class="rk">${i + 1}</div><div class="t"><div>${p.name}</div><div>${fmt(p.pop / 1000, 0)}k people · ${fmt(p.pct_pop_gt45, 0)}% on &gt;45 °C ground<div class="bar"><i style="width:${Math.max(4, Math.min(100, (p.lst_p50_popw - 36) * 100 / 12))}%"></i></div></div></div><div class="val">${fmt(p.lst_p50_popw, 1)}°</div></div>`).join('');
   document.querySelectorAll('#distlist .row').forEach((r) => r.onclick = () => { const f = state.districts.features.find((x) => x.properties.name === r.dataset.n); const b = new maplibregl.LngLatBounds(); (function w(c) { typeof c[0] === 'number' ? b.extend(c) : c.forEach(w); })(f.geometry.coordinates); map.fitBounds(b, { padding: 60, maxZoom: 13.5 }); });
   G = await loadGraph(); $('#hint').textContent = 'Tap the map to set a start (A) and a destination (B). Try 1–2.5 km, the distance of a feeder walk to a stop.';
-  const q = new URLSearchParams(location.search); if (q.get('demo')) { const [a, b] = q.get('demo').split(';').map((s) => s.split(',').map(Number)); state.A = a; state.B = b; compute(); redraw(); }
+  const q = new URLSearchParams(location.search); if (q.get('demo')) { const [a, b] = q.get('demo').split(';').map((s) => s.split(',').map(Number)); if (a && b && a.length === 2 && b.length === 2 && [...a, ...b].every(isFinite)) { state.A = a; state.B = b; setOD(); $('#hint').textContent = 'Demo route loaded. Drag the detour slider; tap the map to start a new route.'; compute(); redraw(); const fit = () => fitRoute(); fit(); map.once('idle', fit); } }
 }
 boot();
