@@ -35,7 +35,7 @@ Implementation: `heat_layer/walkmodel.py` (scipy.sparse.csgraph Dijkstra on a lo
 Sets: demand cells i in I (100 m cells with WorldPop population and built-up land), candidate sites j in J (a 200 m lattice
 of demand cells), coverage sets N_j = {i : dist(i,j) <= R}, R = 400 m (about 5 min walk; Euclidean proxy).
 
-Weights: `w_i = pop_i * max(0, LST50_i - 35)/10 * (1 - 0.5 * shade_i)`: heat-exposed walkers, discounted where shade already exists.
+Weights: `w_i = pop_i * max(0, LST50_i - 35)/10 * (1 - 0.5 * shade_i)`: heat-exposed residents (WorldPop 2020 modelled residents, not counted walkers), discounted where shade already exists. `shade_i` = building shade at 15:00 united with tree canopy from the Meta/WRI canopy height model (WorldCover where the canopy sample is missing). The 35 C reference and the 0.5 discount are assumed.
 
     max   sum_i w_i y_i
     s.t.  y_i <= sum_{j: i in N_j} x_j      for all i

@@ -22,7 +22,7 @@ Street tree planted and established: tens to low hundreds USD each plus 3-5 year
 * Heat and health: heat is associated with excess mortality (L, cited in HeatCast).
 
 ## Challenging the idea
-1. **The routing feature has small average impact (1.3 % exposure reduction in our experiment).** Selling "cool routes" as the main benefit would be misleading; the defensible product is siting and prioritisation, and routing is a demo of the mechanism that pays off along waterfronts and parks.
+1. **The routing feature has small average impact (0.9 % exposure reduction on 704 real surveyed walking trips, 1.3 % on 245 generated walks).** Selling "cool routes" as the main benefit would be misleading; the defensible product is siting and prioritisation, and routing is a demo of the mechanism that pays off along waterfronts and parks.
 2. LST is a surface temperature at 10:30-11:30, not felt temperature; afternoon peaks are higher and shaded pedestrians can feel far cooler than the surface suggests. No Cairo ground truth was used.
 3. Building shade at 15:00 in July is small (mean ground shade 4 % from building footprints with biased-low heights): sun is high, shade comes mostly from canopy and arcades that the 30 m data cannot see.
 4. Desert is hotter than the city: the "urban heat island" framing would fail with Cairo audiences who know the Nile valley is cooler. We say so.
