@@ -9,15 +9,19 @@ d["heat_w"]=np.clip(d.lst_p50-35,0,None)/10.0       # heat excess, 10 degC units
 d["w_exposed"]=d["pop"]*d.heat_w                    # heat-exposed walkers
 d["w_exposed"]=d.w_exposed*(1-0.5*d.shade_total_15h.fillna(0))   # already-shaded cells need less
 print(len(d),"demand cells; pop",d["pop"].sum(),"exposed-weight",d.w_exposed.sum())
-xy=d[["x","y"]].values
-# candidates: demand cells subsampled on a 200 m lattice (every cell whose index parity is 0) -> keeps MILP tractable
-cand=d[((d.x//100).astype(int)%2==0)&((d.y//100).astype(int)%2==0)].reset_index(drop=True); cxy=cand[["x","y"]].values
-tree=cKDTree(xy); cover=tree.query_ball_point(cxy,r=R)       # candidate -> demand idx
+# aggregate demand to a 200 m lattice (centroid weighted by exposed weight) to keep the MILP tractable; candidates = all aggregated cells
+d["gx"]=(d.x//200).astype(int); d["gy"]=(d.y//200).astype(int)
+agg=d.assign(wx=d.x*d.w_exposed,wy=d.y*d.w_exposed).groupby(["gx","gy"]).agg(pop=("pop","sum"),w_exposed=("w_exposed","sum"),wx=("wx","sum"),wy=("wy","sum"),lst_p50=("lst_p50","mean"),lst_p90=("lst_p90","mean"),ndvi=("ndvi","mean"),shade_total_15h=("shade_total_15h","mean"),district=("district",lambda s:s.mode().iat[0] if s.notna().any() else None),xm=("x","mean"),ym=("y","mean")).reset_index()
+agg["x"]=np.where(agg.w_exposed>0,agg.wx/agg.w_exposed.replace(0,np.nan),agg.xm); agg["y"]=np.where(agg.w_exposed>0,agg.wy/agg.w_exposed.replace(0,np.nan),agg.ym)
+d=agg; xy=d[["x","y"]].values; cand=d.copy().reset_index(drop=True); cxy=cand[["x","y"]].values
+tree=cKDTree(xy); cover=tree.query_ball_point(cxy,r=R)
+_cw=np.array([d.w_exposed.values[c].sum() for c in cover]); _top=np.argsort(-_cw)[:4000]   # candidates: 4000 highest-catchment-weight sites (keeps MILP exact-ish and fast)
+cand=cand.iloc[_top].reset_index(drop=True); cxy=cxy[_top]; cover=[cover[i] for i in _top]       # candidate -> demand idx
 w=d.w_exposed.values; popw=d["pop"].values
 print(len(cand),"candidates; nnz",sum(len(c) for c in cover))
 def covered_value(sel,wt):
     s=set(); [s.update(cover[j]) for j in sel]; return float(wt[list(s)].sum()) if s else 0.0
-def milp(k,wt,tl=300):
+def milp(k,wt,tl=150):
     m=pulp.LpProblem("mc",pulp.LpMaximize); xv=[pulp.LpVariable(f"x{j}",cat="Binary") for j in range(len(cand))]
     inv=[[] for _ in range(len(d))]
     for j,c in enumerate(cover):

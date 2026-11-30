@@ -24,6 +24,7 @@ const fmt = (v, d = 0) => (v == null || !isFinite(v)) ? '–' : v.toFixed(d);
 
 function heatLayer() {
   if (!META) return;
+  try {
   const id = 'heat';
   const l = LAYERS[state.layer];
   if (map.getLayer(id)) map.removeLayer(id);
@@ -35,6 +36,7 @@ function heatLayer() {
   map.addLayer({ id, type: 'raster', source: id, paint: { 'raster-opacity': $('#op').value / 100, 'raster-fade-duration': 0, 'raster-resampling': 'nearest' } }, firstSymbol);
   $('#lmin').textContent = l.min; $('#lmax').textContent = l.max;
   $('.grad').style.background = l.cmap === 'viridis' ? 'linear-gradient(90deg,#440154,#3b528b,#21918c,#5ec962,#fde725)' : 'linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4)';
+  } catch (e) { map.once('idle', heatLayer); }
 }
 map.on('style.load', heatLayer);
 
@@ -85,7 +87,7 @@ class Heap { constructor() { this.k = []; this.v = []; }
   pop() { const k = this.k, v = this.v, rk = k[0], rv = v[0], lk = k.pop(), lv = v.pop(); const n = k.length; if (n) { let i = 0; for (;;) { let c = 2 * i + 1; if (c >= n) break; if (c + 1 < n && k[c + 1] < k[c]) c++; if (k[c] >= lk) break; k[i] = k[c]; v[i] = v[c]; i = c; } k[i] = lk; v[i] = lv; } return [rk, rv]; }
   get size() { return this.k.length; } }
 function dijkstra(s, t, lam) {
-  const dist = new Float32Array(G.n).fill(Infinity), prev = new Int32Array(G.n).fill(-1), pe = new Int32Array(G.n).fill(-1);
+  const dist = new Float64Array(G.n).fill(Infinity), prev = new Int32Array(G.n).fill(-1), pe = new Int32Array(G.n).fill(-1);
   const h = new Heap(); dist[s] = 0; h.push(0, s);
   while (h.size) {
     const [d, u] = h.pop(); if (d > dist[u]) continue; if (u === t) break;
@@ -122,7 +124,7 @@ function render() {
     <div class="kv"><span>Mean surface T</span><b>${fmt(r.lst, 1)} °C</b></div><div class="kv"><span>Est. shade 15:00</span><b>${fmt(100 * r.shade, 0)}%</b></div></div>`;
   const same = cool === fast || red < 2;
   const verdict = same ? `<div class="verdict">No meaningfully cooler path within +${$('#detour').value}% here: the fastest route is already near the cool optimum. That is a result too: heat is not the binding constraint on this walk.</div>`
-    : `<div class="verdict">The cool route cuts <b>surface-heat exposure by ${fmt(red, 0)}%</b> (range ${fmt(100 * (1 - cool.expoHi / Math.max(fast.expoLo, 1e-6)), 0)} to ${fmt(100 * (1 - cool.expoLo / Math.max(fast.expoHi, 1e-6)), 0)}% if satellite LST is off by ±2 °C) for <b>${dm >= 0.05 ? '+' + fmt(dm, 1) : fmt(dm, 1)} min</b> (${fmt(100 * dm / fast.min, 0)}% longer).</div>`;
+    : `<div class="verdict">The cool route cuts <b>surface-heat exposure by ${fmt(red, 0)}%</b> (range ${fmt(100 * (1 - cool.expoLo / Math.max(fast.expoLo, 1e-6)), 0)} to ${fmt(100 * (1 - cool.expoHi / Math.max(fast.expoHi, 1e-6)), 0)}% if satellite LST is off by ±2 °C) for <b>${dm >= 0.05 ? '+' + fmt(dm, 1) : fmt(dm, 1)} min</b> (${fmt(100 * dm / fast.min, 0)}% longer).</div>`;
   $('#res').innerHTML = `<div class="cards">${card('Fastest', fast, 'var(--fast)')}${card('Cool', cool, 'var(--cool)')}</div>${verdict}${paretoSvg()}
   <div class="note">Exposure = minutes walked × surface temperature above 35 °C. Surface temperature is a satellite reading of the ground at about 10:30–11:30, not the air temperature you feel; absolute exposure is an index, the comparison between routes is the useful part.</div>`;
 }
