@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cairo Cool Walk</title>
+<meta name="description" content="Satellite surface-heat map of Greater Cairo and a heat-aware walking router.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<style>
+:root{--bg:#f6f1ea;--panel:#fffaf3;--ink:#2a2118;--mute:#7a6b5b;--line:#e6dccd;--fast:#e4572e;--cool:#0f9d8a;--chip:#efe6d8;--acc:#c2410c;--shadow:0 10px 30px rgba(60,40,20,.18)}
+:root[data-theme=dark]{--bg:#14110f;--panel:#1d1815;--ink:#f3ebe0;--mute:#a39583;--line:#332b25;--fast:#ff7a45;--cool:#2dd4bf;--chip:#2a231e;--acc:#fb923c;--shadow:0 10px 30px rgba(0,0,0,.55)}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#map{position:fixed;inset:0}
+.panel{position:fixed;z-index:5;background:var(--panel);box-shadow:var(--shadow);border:1px solid var(--line);display:flex;flex-direction:column}
+#side{top:12px;left:12px;bottom:12px;width:380px;border-radius:18px;overflow:hidden}
+header{padding:16px 18px 10px;display:flex;align-items:flex-start;gap:10px}
+h1{font:700 24px/1.05 Fraunces,serif;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--acc)}
+.sub{color:var(--mute);font-size:12px;margin-top:4px}
+#theme{margin-left:auto;border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;width:34px;height:34px;cursor:pointer;font-size:15px;flex:none}
+nav{display:flex;gap:4px;padding:0 14px 8px;border-bottom:1px solid var(--line)}
+nav button{flex:1;border:0;background:transparent;color:var(--mute);padding:8px 2px;border-radius:10px;font:600 12.5px Inter;cursor:pointer}
+nav button.on{background:var(--chip);color:var(--ink)}
+.body{flex:1;overflow:auto;padding:14px 16px 18px}
+.tab{display:none}.tab.on{display:block}
+.hint{background:var(--chip);border-radius:12px;padding:10px 12px;color:var(--mute);font-size:12.5px}
+.odrow{display:flex;gap:8px;margin:12px 0}
+.od{flex:1;border:1px dashed var(--line);border-radius:12px;padding:8px 10px;font-size:12px;color:var(--mute)}
+.od b{display:inline-flex;width:20px;height:20px;border-radius:50%;background:var(--ink);color:var(--panel);align-items:center;justify-content:center;font-size:11px;margin-right:6px}
+label{font-size:12px;color:var(--mute);display:flex;justify-content:space-between}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.card{border-radius:14px;border:1px solid var(--line);padding:11px 12px;position:relative;overflow:hidden}
+.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c)}
+.card h3{margin:0 0 6px;font:600 12px Inter;color:var(--c);text-transform:uppercase;letter-spacing:.06em}
+.big{font:700 26px/1 Fraunces,serif}.big small{font:500 12px Inter;color:var(--mute)}
+.kv{display:flex;justify-content:space-between;font-size:12px;margin-top:4px;color:var(--mute)}.kv b{color:var(--ink);font-weight:600}
+.verdict{margin-top:12px;padding:12px;border-radius:14px;background:linear-gradient(135deg,color-mix(in srgb,var(--cool) 18%,transparent),transparent);border:1px solid color-mix(in srgb,var(--cool) 40%,var(--line));font-size:13px}
+.verdict b{font-weight:700}
+.note{font-size:11.5px;color:var(--mute);margin-top:10px}
+svg text{fill:var(--mute);font:10px Inter}
+.row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:8px}.row:hover{background:var(--chip)}
+.rk{width:24px;height:24px;border-radius:50%;background:var(--chip);display:flex;align-items:center;justify-content:center;font:600 11px Inter;flex:none}
+.row .t{flex:1;min-width:0}.row .t div:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .t div:last-child{font-size:11.5px;color:var(--mute)}
+.bar{height:6px;border-radius:3px;background:var(--chip);margin-top:5px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#fcb045,#e4572e,#8a1c3c)}
+.val{font:600 13px Inter;text-align:right;flex:none}
+#layers{top:12px;right:12px;border-radius:14px;padding:10px;gap:8px;width:224px}
+#layers .chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--chip);color:var(--ink);border-radius:999px;padding:5px 10px;font:500 12px Inter;cursor:pointer}.chip.on{background:var(--ink);color:var(--panel)}
+.grad{height:10px;border-radius:5px;background:linear-gradient(90deg,#000004,#420a68,#932667,#dd513a,#fca50a,#fcffa4)}
+.lg{display:flex;justify-content:space-between;font-size:11px;color:var(--mute)}
+.small{font-size:11px;color:var(--mute);line-height:1.35}
+#tip{position:fixed;z-index:9;pointer-events:none;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow);border-radius:10px;padding:6px 9px;font-size:12px;display:none}
+.maplibregl-ctrl-bottom-right{bottom:10px}
+@media (max-width:760px){
+ #side{top:auto;left:0;right:0;bottom:0;width:auto;height:46vh;border-radius:20px 20px 0 0;padding-bottom:env(safe-area-inset-bottom);transition:height .25s}
+ #side.max{height:86vh}
+ #layers{top:8px;right:8px;left:8px;width:auto;padding:8px}
+ #layers .small.long{display:none}
+ h1{font-size:20px}
+ .grab{display:block}
+}
+.grab{display:none;width:44px;height:5px;border-radius:3px;background:var(--line);margin:8px auto 0;cursor:pointer}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="tip"></div>
+
+<div id="layers" class="panel">
+  <div class="chips" id="lchips"></div>
+  <div class="grad"></div><div class="lg"><span id="lmin">32</span><span>surface temp, °C</span><span id="lmax">52</span></div>
+  <div class="small long">Landsat 8/9 land-surface temperature, ~10:30–11:30 local, summer 2021–25. It is the temperature of the <b>ground and roofs</b>, not of the air and not what you feel. Afternoon peaks are higher.</div>
+  <label>Overlay opacity <input id="op" type="range" min="0" max="100" value="80"></label>
+</div>
+
+<aside id="side" class="panel">
+  <div class="grab" id="grab"></div>
+  <header>
+    <div><h1>Cairo <span>Cool Walk</span></h1><div class="sub">Satellite surface heat and heat-aware walking routes · Greater Cairo</div></div>
+    <button id="theme" title="Light / dark">◐</button>
+  </header>
+  <nav><button data-t="route" class="on">Route</button><button data-t="hot">Hot spots</button><button data-t="dist">Districts</button><button data-t="about">About</button></nav>
+  <div class="body">
+    <section class="tab on" id="t-route">
+      <div class="hint" id="hint">Tap the map to set a start (A) and a destination (B). Try 1–2.5 km, the distance of a feeder walk to a stop.</div>
+      <div class="odrow"><div class="od" id="oa"><b>A</b>tap map</div><div class="od" id="ob"><b>B</b>tap map</div></div>
+      <label>Max detour for the cool route <span id="dv">+25%</span></label>
+      <input id="detour" type="range" min="0" max="60" value="25">
+      <div id="res"></div>
+      <button class="chip" id="clear" style="margin-top:10px">Clear route</button>
+    </section>
+    <section class="tab" id="t-hot"><div class="hint">Where a shade structure, tree grove or e-bike hub reaches the most heat-exposed walkers (MILP, 400 m catchments, 100 sites). Click to fly there.</div><div id="hotlist"></div></section>
+    <section class="tab" id="t-dist"><div class="hint">Population-weighted summer surface temperature by district (qism). Dense districts only; sorted hottest first.</div><div id="distlist"></div></section>
+    <section class="tab" id="t-about">
+      <p><b>What this shows.</b> Landsat 8/9 Collection 2 Level-2 surface temperature (30 m), 2021–2025 summer scenes, cloud-masked and composited. Walking routes use the OpenStreetMap pedestrian network; each street segment carries its mean surface temperature.</p>
+      <p><b>Cool route.</b> Dijkstra on time×(1+λ·excess/10), where excess is the surface temperature above 35 °C. The slider limits how much longer the cool route may take.</p>
+      <p><b>Honest limits.</b> Satellite LST is a surface measurement at about 10:30–11:30, not air temperature and not felt temperature; shade here is estimated from building footprints (Global Building Atlas, heights biased low) and WorldCover trees at 15:00 on 15 July; routes follow street centrelines and cannot see arcades, awnings or trees below 30 m. Uncertainty is shown as ± on the cards.</p>
+      <p class="small">Data: USGS/NASA Landsat via Microsoft Planetary Computer, ESA WorldCover, Sentinel-2, Global Building Atlas, WorldPop, OSM contributors, Demuzere et al. LCZ, geoBoundaries, NASA POWER. Basemap © CARTO © OpenStreetMap.</p>
+    </section>
+  </div>
+</aside>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/deck.gl@9.0.38/dist.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

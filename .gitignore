@@ -4,3 +4,11 @@ data/raw/
 .env
 __pycache__/
 .DS_Store
+data/processed/heat_by_cell.parquet
+data/processed/static_30m.tif
+data/processed/s2_*.tif
+data/processed/lst_summer_day_n_30m.tif
+data/processed/lst_summer_day_sd_30m.tif
+data/processed/lst_hottest_day_30m.tif
+data/processed/lst_winter_day_n_30m.tif
+data/processed/walk_graph.npz

@@ -33,11 +33,8 @@ for r0 in range(0,H,ROWS):
     for k,((el,az),sc) in scen.items():
         L=np.minimum(h*sc/np.tan(np.radians(el)),150.0)
         dx=-np.sin(np.radians(az))*L; dy=-np.cos(np.radians(az))*L
-        moved=shapely.transform(sub,lambda c:c) if False else None
-        # translate each footprint by its own vector
-        sh=[shapely.affinity.translate(gm,dxx,dyy) for gm,dxx,dyy in zip(sub,dx,dy)] if False else None
-        shifted=np.empty(len(sub),dtype=object)
-        for i,gm in enumerate(sub): shifted[i]=shapely.transform(gm,lambda c,a=dx[i],b=dy[i]:c+np.array([a,b]))
+        co,ii=shapely.get_coordinates(sub,return_index=True)
+        shifted=shapely.set_coordinates(sub.copy(),co+np.c_[dx[ii],dy[ii]])
         hull=shapely.convex_hull(shapely.union(sub,shifted))
         sm=rasterize([(gm,1) for gm in hull],out_shape=shp,transform=ttf,dtype="uint8",all_touched=False)
         shade=((sm==1)&(bl==0)).astype("float32"); ground=(bl==0).astype("float32")
