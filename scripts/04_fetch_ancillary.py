@@ -13,7 +13,7 @@ def rd(href,res,band=1,dst_nodata=None):
         with WarpedVRT(src,crs=f"EPSG:{EPSG}",transform=tf,width=W,height=H,resampling=res,nodata=src.nodata) as v: return v.read(band)
 which=sys.argv[1:] or ["wp","wc","s2"]
 if "wp" in which:
-    src=SHARED.parent/"cairo-hospital-ev-hubs/data/raw/worldpop/egy_ppp_2020.tif"
+    src=PROJECTS/"cairo-hospital-ev-hubs/data/raw/worldpop/egy_ppp_2020.tif"
     # population is a count/pixel: reproject with sum-preserving approach: resample 'sum' to 30 m not supported -> keep native 100 m EPSG:4326 crop for later 100 m aggregation
     import shutil
     with rasterio.open(src) as s:

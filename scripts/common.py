@@ -1,8 +1,13 @@
+import os
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 RAW=ROOT/"data/raw"; PROC=ROOT/"data/processed"
-SHARED=Path("/Users/khalid/projects/_shared_data")
+# Sibling inputs: defaults are relative to this repo's parent folder; override with environment variables.
+PROJECTS=Path(os.environ.get("CAIRO_PROJECTS_DIR",ROOT.parent))
+SHARED=Path(os.environ.get("CAIRO_SHARED_DATA",PROJECTS/"_shared_data"))
 HEAT=SHARED/"heat"
+WALKNET=Path(os.environ.get("CAIRO_WALKNET_DIR",PROJECTS/"cairo-lastmile-micromobility/data/processed"))   # walk_nodes/walk_edges.parquet (OSM, Geofabrik)
+TFC=Path(os.environ.get("CAIRO_TFC_DIR",PROJECTS/"cairo-microbus-feeder/data/raw/tfc"))                    # Transport for Cairo OD survey (CC BY-NC)
 BBOX_LL=[30.8,29.7,31.9,30.4]
 EPSG=32636
 
