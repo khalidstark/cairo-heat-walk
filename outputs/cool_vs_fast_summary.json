@@ -1,0 +1,11 @@
+{
+ "pairs": 245,
+ "detour_pct_mean": 1.1490819337364808,
+ "exposure_reduction_pct_mean": 1.335330088843472,
+ "exposure_reduction_pct_median": 0.08051816840913828,
+ "min_gt45_fast": 10.273770219671642,
+ "min_gt45_cool": 9.060801707470155,
+ "mean_lst_fast": 44.430978276806506,
+ "mean_lst_cool": 44.2136174860569,
+ "pct_pairs_cooler": 8.16326530612245
+}

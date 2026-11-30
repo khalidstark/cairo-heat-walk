@@ -15,7 +15,7 @@ pvlib
 networkx
 scikit-learn
 lightgbm
-pulp
+pulp==2.9.0
 highspy
 scipy
 matplotlib

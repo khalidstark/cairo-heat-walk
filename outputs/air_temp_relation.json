@@ -1,0 +1,13 @@
+{
+ "n_scenes": 57,
+ "slope_vs_T2M_overpass": 0.830541688210422,
+ "intercept": 15.386509319434783,
+ "r2": 0.6441761439582054,
+ "slope_vs_dailymax": 0.7549863421874644,
+ "r2_dailymax": 0.4742050098634608,
+ "mean_LST_minus_T2M_overpass": 9.400855263157895,
+ "summer_T2M_12utc_mean": 38.277,
+ "summer_T2M_12utc_p90": 41.120999999999995,
+ "summer_T2M_12utc_max": 45.48,
+ "summer_ghi_12utc_mean": 942.2376229508196
+}
