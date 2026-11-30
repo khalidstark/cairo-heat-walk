@@ -9,5 +9,123 @@
  "summer_T2M_12utc_mean": 38.277,
  "summer_T2M_12utc_p90": 41.120999999999995,
  "summer_T2M_12utc_max": 45.48,
- "summer_ghi_12utc_mean": 942.2376229508196
+ "summer_ghi_12utc_mean": 942.2376229508196,
+ "note": "Flat keys are the NASA POWER (MERRA-2 reanalysis, about 50 km) relation from 09_analysis.py. Blocks below add a measured station and ERA5-Land. LST is surface temperature; none of these is derived from it.",
+ "station_heca": {
+  "source": "NOAA ISD global-hourly 623660-99999 CAIRO INTERNATIONAL, measured 2 m air temperature",
+  "lat": 30.121944,
+  "lon": 31.405556,
+  "elev_m": 116.43,
+  "lst_vs_air_at_overpass": {
+   "n_scenes": 53,
+   "slope": 0.7290228998326416,
+   "intercept": 22.24200368738966,
+   "r2": 0.5096061702506316,
+   "mean_LST_minus_air": 13.790330188679246,
+   "min_LST_minus_air": 8.662500000000001,
+   "max_LST_minus_air": 16.802083333333336
+  },
+  "lst_vs_air_dailymax": {
+   "n_scenes": 53,
+   "slope": 0.7806752173895563,
+   "intercept": 17.321832805298463,
+   "r2": 0.5169584467571543,
+   "mean_LST_minus_air": 9.551493710691824,
+   "min_LST_minus_air": 5.12083333333333,
+   "max_LST_minus_air": 13.46875
+  },
+  "summer_2021_2025": {
+   "n_hours": 13610,
+   "overpass_08_09utc_mean": 30.757660818713447,
+   "h15_local_12utc_mean": 34.48750877192982,
+   "h15_local_12utc_p90": 37.9,
+   "dailymax_mean": 35.03778650378126,
+   "dailymax_p90": 38.0,
+   "dailymax_max": 42.95,
+   "days_dailymax_ge40": 4.363001745200698
+  }
+ },
+ "era5_land": {
+  "source": "ERA5-Land hourly 2 m temperature via Open-Meteo archive API, 0.1 deg reanalysis",
+  "core_points": [
+   [
+    30.0,
+    31.2
+   ],
+   [
+    30.0,
+    31.3
+   ],
+   [
+    30.0,
+    31.4
+   ],
+   [
+    30.1,
+    31.2
+   ],
+   [
+    30.1,
+    31.3
+   ],
+   [
+    30.1,
+    31.4
+   ]
+  ],
+  "lst_vs_air_at_overpass": {
+   "n_scenes": 57,
+   "slope": 0.905991970814777,
+   "intercept": 15.81974036149051,
+   "r2": 0.5958543640892631,
+   "mean_LST_minus_air": 12.820650584795322,
+   "min_LST_minus_air": 8.145833333333336,
+   "max_LST_minus_air": 15.75416666666667
+  },
+  "summer_2021_2025_core": {
+   "n_hours": 14640,
+   "overpass_08_09utc_mean": 31.54073770491803,
+   "h15_local_12utc_mean": 36.065300546448086,
+   "h15_local_12utc_p90": 38.968333333333334,
+   "dailymax_mean": 36.355327868852456,
+   "dailymax_p90": 39.151666666666664,
+   "dailymax_max": 43.56666666666666,
+   "days_dailymax_ge40": 6.065573770491803
+  },
+  "bbox_points": 96,
+  "bbox_overpass_mean_range": [
+   28.935,
+   32.45270491803279
+  ],
+  "bbox_15h_mean_range": [
+   33.1983606557377,
+   36.88409836065574
+  ],
+  "bbox_dailymax_mean_range": [
+   33.580655737704916,
+   37.16459016393443
+  ]
+ },
+ "nasa_power": {
+  "source": "NASA POWER hourly T2M (MERRA-2 reanalysis) at 31.25E 30.05N",
+  "lst_vs_air_at_overpass": {
+   "n_scenes": 57,
+   "slope": 0.830541688210422,
+   "intercept": 15.386509319434783,
+   "r2": 0.6441761439582054,
+   "mean_LST_minus_air": 9.400855263157895,
+   "min_LST_minus_air": 6.011249999999997,
+   "max_LST_minus_air": 12.918750000000003
+  },
+  "summer_2021_2025": {
+   "n_hours": 14640,
+   "overpass_08_09utc_mean": 35.661762295081964,
+   "h15_local_12utc_mean": 38.277,
+   "h15_local_12utc_p90": 41.120999999999995,
+   "dailymax_mean": 38.31050819672131,
+   "dailymax_p90": 41.222,
+   "dailymax_max": 45.49,
+   "days_dailymax_ge40": 21.475409836065573
+  }
+ }
 }
