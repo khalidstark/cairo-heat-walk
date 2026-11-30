@@ -2,7 +2,7 @@
 import numpy as np, pandas as pd, rasterio, json
 from pyproj import Transformer
 from common import *
-MIC=Path("/Users/khalid/projects/cairo-lastmile-micromobility/data/processed")
+MIC=WALKNET
 n=pd.read_parquet(MIC/"walk_nodes.parquet"); e=pd.read_parquet(MIC/"walk_edges.parquet")
 t=Transformer.from_crs(4326,EPSG,always_xy=True); X,Y=t.transform(n.x.values,n.y.values)
 id2i=pd.Series(np.arange(len(n)),index=n.osmid.values)
@@ -22,7 +22,7 @@ def samp(name):
 import warnings; warnings.filterwarnings("ignore")
 T50=samp("lst_summer_day_p50_30m.tif"); T90=samp("lst_summer_day_p90_30m.tif")
 cells=pd.read_parquet(PROC/"heat_by_cell.parquet"); g=json.load(open(PROC/"grid100.json"))
-nx,ny=g["nx"],g["ny"]; grid=np.full(nx*ny,np.nan,"float32"); grid[cells.cell_id.values]=cells.shade_total_15h.values
+nx,ny=g["nx"],g["ny"]; grid=np.full(nx*ny,np.nan,"float32"); grid[cells.cell_id.values]=cells.shade_total_15h_meta.fillna(cells.shade_total_15h).values   # building shade U Meta 1 m canopy; WorldCover-based value where the canopy sample is missing
 xm=(X[a]+X[b])/2; ym=(Y[a]+Y[b])/2; ci=np.floor((xm-g["gx0"])/100).astype(int); cj=np.floor((g["gy1"]-ym)/100).astype(int)
 okc=(ci>=0)&(ci<nx)&(cj>=0)&(cj<ny); sh=np.full(len(a),np.nan,"float32"); sh[okc]=grid[cj[okc]*nx+ci[okc]]
 print("edges",len(a),"with LST",np.isfinite(T50).mean(),"with shade",np.isfinite(sh).mean())

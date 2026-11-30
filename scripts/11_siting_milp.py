@@ -7,7 +7,8 @@ R=400.0   # catchment radius (m) ~ 5-min walk at 1.3 m/s; Euclid proxy for netwo
 d=df[(df["pop"]>=20)&(df.builtup_frac>0.15)&np.isfinite(df.lst_p90)].copy()
 d["heat_w"]=np.clip(d.lst_p50-35,0,None)/10.0       # heat excess, 10 degC units (p50 summer LST above 35 C)
 d["w_exposed"]=d["pop"]*d.heat_w                    # heat-exposed walkers
-d["w_exposed"]=d.w_exposed*(1-0.5*d.shade_total_15h.fillna(0))   # already-shaded cells need less
+d["shade_total_15h"]=d.shade_total_15h_meta.fillna(d.shade_total_15h)   # building shade U Meta 1 m canopy (WorldCover-based where the canopy sample is missing)
+d["w_exposed"]=d.w_exposed*(1-0.5*d.shade_total_15h.fillna(0))   # already-shaded cells need less; the 0.5 discount is ASSUMED
 print(len(d),"demand cells; pop",d["pop"].sum(),"exposed-weight",d.w_exposed.sum())
 # aggregate demand to a 200 m lattice (centroid weighted by exposed weight) to keep the MILP tractable; candidates = all aggregated cells
 d["gx"]=(d.x//200).astype(int); d["gy"]=(d.y//200).astype(int)
