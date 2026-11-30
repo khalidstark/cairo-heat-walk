@@ -1,4 +1,4 @@
-# Data sources (real data only)
+# Data sources (what is measured, modelled by others, generated or assumed is listed at the end)
 
 Access date for everything below: 2026-11-30. Study area: Greater Cairo bbox lon 30.8-31.9, lat 29.7-30.4, reprojected to EPSG:32636 (UTM 36N).
 Raw downloads are git-ignored (`data/raw/`); fetch scripts in `scripts/` re-create them. Small processed outputs are committed.
@@ -16,4 +16,25 @@ Raw downloads are git-ignored (`data/raw/`); fetch scripts in `scripts/` re-crea
 | NASA POWER hourly (T2M, WS10M, ALLSKY_SFC_SW_DWN) | Cairo point 31.25E 30.05N, 2021-2025, UTC | https://power.larc.nasa.gov/api/temporal/hourly/point | NASA open data | 0.7 MB |
 | Paper | HeatCast (Guerrero et al., ACM SIGSPATIAL 2026, RES_018), MIT, https://doi.org/10.57967/hf/9889 | methods only: lowest-cloud Landsat C2L2 scenes, QA_PIXEL masking, NDVI/NDWI/NDBI/albedo channels, LCZ-stratified evaluation. HeatCast data are US-only, so we reuse the recipe, not the data. | | |
 
-Not used: ERA5-Land (needs CDS login), Dynamic World (needs Earth Engine login), OSM Overpass (rate-limited / timing out; the Geofabrik-derived network is used instead).
+| NOAA Integrated Surface Database, global-hourly, station 623660-99999 CAIRO INTERNATIONAL (HECA) | measured 2 m air temperature, hourly, 2021-2025 (13,610 summer hours) | https://www.ncei.noaa.gov/data/global-hourly/access/{year}/62366099999.csv (no login; `scripts/16_air_temperature.py`) | NOAA open data (WMO Resolution 40) | 30 MB raw (git-ignored), 0.4 MB processed |
+| ERA5-Land hourly 2 m temperature (ECMWF/Copernicus) | 0.1 degree reanalysis at 96 grid points over the study box, Jun-Sep 2021-2025 | Open-Meteo archive API https://archive-api.open-meteo.com/v1/archive with `models=era5_land` (no key; `scripts/16_air_temperature.py`) | Copernicus licence; Open-Meteo CC BY 4.0 | 32 MB raw (git-ignored) |
+| Meta / WRI Global Canopy Height (Tolan et al. 2024) | 1 m canopy height model from Maxar imagery 2009-2020; sampled 1 row in 4 by HTTP range request and aggregated to 30 m (share of ground under canopy >= 3 m and >= 5 m, mean height) | s3://dataforgood-fb-data/forests/v1/alsgedi_global_v6_float/chm/ (public; `scripts/15_fetch_canopy_meta.py`) | CC BY 4.0 | 16 MB aggregate; nothing else stored |
+| Transport for Cairo OD survey (WFS `geonode:trip_lines`) | origin and destination points of 1,379 trips with mode "walk"; 738 are 0.3-5 km long, 704 routed | https://data.transportforcairo.com/geoserver/ows (copy read from the sibling `cairo-microbus-feeder` repo) | CC BY-NC 4.0 | read-only |
+
+Not used: Dynamic World and Google Open Buildings 2.5D heights (need an Earth Engine login), OSM Overpass (rate-limited / timing out; the Geofabrik-derived network is used instead). ERA5-Land was first skipped for needing a CDS login; it is now fetched through Open-Meteo.
+
+## What is measured, modelled, generated, assumed
+| Item | Status | Note |
+|---|---|---|
+| Land-surface temperature | measured by satellite (Landsat ST, about 1.5-2 K stated accuracy) | surface, about 10:30-11:30 local; not air temperature |
+| Air temperature, Cairo airport | measured (one station) | used for comparison only |
+| Air temperature grid | modelled by others (ERA5-Land, about 9 km) | regional pattern only |
+| Population per cell | modelled by others (WorldPop 2020, unconstrained) | 23.4 M in the study cells |
+| Tree canopy | modelled by others (Meta/WRI canopy height model; WorldCover tree class kept as a second column) | imagery 2009-2020 |
+| Building heights | modelled by others (Global Building Atlas), read low | shade computed at heights x1.0 and x1.5 |
+| Building shade at 15:00 and 17:00, 15 July | modelled here from footprints, heights and sun geometry | no ground check |
+| Route pairs, real | surveyed origin and destination points (TfC); routes modelled | the path walked is not in the survey |
+| Route pairs, generated | 245 random origins (WorldPop-weighted), random bearing, 0.8-2.5 km | not observed trips |
+| 35 C reference, 1.3 m/s walking speed, 400 m straight-line catchment, 50% shade discount in siting weights, independence of tree and building shade | assumed | no Cairo measurement exists for any of them |
+| Business prices, intervention costs, demand uplift | assumed | marked (A) in BUSINESS_MODEL.md |
+| Field measurements of street air temperature, shade or thermal comfort | not available | the owner cannot run a field survey |
